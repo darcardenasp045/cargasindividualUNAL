@@ -147,6 +147,17 @@
       Hasta que se agreguen, todas las funciones aparecen como <strong>No disponible</strong>.
     </div>
 
+    <!-- NOTA SOBRE LA INFORMACIÓN -->
+    <div class="mb-5 flex gap-3 items-start text-sm bg-slate-50 border border-slate-200 text-slate-700 px-4 py-3 rounded-lg">
+      <span class="font-bold text-slate-500 shrink-0">Nota:</span>
+      <p>
+        Las versiones anteriores de los instrumentos no incluían algunos campos, como la clasificación de funciones
+        esenciales y adicionales o si el servidor realiza cada función. Cuando un dato no fue registrado en su momento,
+        el tablero lo muestra como <strong>No disponible</strong>. Los indicadores se calculan únicamente con la
+        información registrada, por lo que pueden variar a medida que se completen los instrumentos.
+      </p>
+    </div>
+
     <!-- FILTROS -->
     <div class="card p-5 mb-6 no-print">
       <div class="flex justify-between items-center mb-4">
@@ -238,8 +249,20 @@
     <div id="tab-resumen" class="tab-content">
 
       <div class="card p-5">
-        <h3 class="font-bold text-lg">Índice de carga por instrumento</h3>
-        <p class="text-xs text-gray-500 mt-1 mb-4">Valor registrado en TOTAL CARGA. Pase el cursor sobre una barra para ver la denominación.</p>
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3 mb-4">
+          <div>
+            <h3 class="font-bold text-lg">Índice de carga por instrumento</h3>
+            <p id="subCarga" class="text-xs text-gray-500 mt-1">Valor registrado en TOTAL CARGA. Pase el cursor sobre una barra para ver la denominación.</p>
+          </div>
+          <label class="no-print text-xs font-bold text-gray-500 uppercase flex items-center gap-2 shrink-0">
+            Mostrar
+            <select id="selectTopCarga" class="border border-gray-300 rounded-lg px-3 py-1.5 bg-white text-sm font-normal normal-case">
+              <option value="15" selected>Top 15</option>
+              <option value="30">Top 30</option>
+              <option value="0">Todos</option>
+            </select>
+          </label>
+        </div>
         <div class="scroll-chart">
           <div id="wrapCarga" class="chart-tall"><canvas id="chartCarga"></canvas></div>
         </div>
@@ -906,6 +929,8 @@ function actualizarKPIs() {
     $("kpiHoras").textContent = formatoNumero(horas, 2);
 }
 
+$("selectTopCarga").addEventListener("change", () => graficoCarga());
+
 /* ============================================================
    GRÁFICOS
 ============================================================ */
@@ -965,9 +990,16 @@ function actualizarGraficos() {
 
 function graficoCarga() {
     destruirGrafico("carga");
-    const instrumentos = obtenerInstrumentos(datosFiltrados)
+    const todos = obtenerInstrumentos(datosFiltrados)
         .filter(x => x.carga !== null)
         .sort((a, b) => b.carga - a.carga);
+
+    const topN = parseInt($("selectTopCarga").value, 10) || 0;
+    const instrumentos = topN ? todos.slice(0, topN) : todos;
+
+    $("subCarga").textContent = topN && todos.length > topN
+        ? `Mostrando los ${topN} de ${todos.length} instrumentos con mayor carga. Pase el cursor sobre una barra para ver la denominación.`
+        : `Mostrando ${instrumentos.length} instrumentos. Pase el cursor sobre una barra para ver la denominación.`;
 
     ajustarAltura("wrapCarga", instrumentos.length, 28, 300);
 
@@ -1146,9 +1178,16 @@ function graficoTipoCarga() {
         conteo[tipo] = (conteo[tipo] || 0) + 1;
     });
 
+    // Top 5 tipos de interfaz; el resto se agrupa en "Otros"
+    const ordenados = Object.entries(conteo).sort((a, b) => b[1] - a[1]);
+    const agrupado = {};
+    ordenados.slice(0, 5).forEach(([tipo, valor]) => agrupado[tipo] = valor);
+    const restoTotal = ordenados.slice(5).reduce((total, [, valor]) => total + valor, 0);
+    if (restoTotal > 0) agrupado["Otros"] = restoTotal;
+
     // Paleta monocromática del color de marca; los tonos claros usan texto oscuro
     const paleta = ["#006633", "#2f7d52", "#5a9a76", "#8fbfa5", "#374151", "#6b7280", "#9ca3af", "#d1d5db"];
-    const etiquetas = Object.keys(conteo);
+    const etiquetas = Object.keys(agrupado);
     const colores = etiquetas.map((_, i) => paleta[i % paleta.length]);
     const colorTexto = etiquetas.map((_, i) => (i % paleta.length) >= 3 ? COLORES.texto : "#ffffff");
 
@@ -1159,7 +1198,7 @@ function graficoTipoCarga() {
         data: {
             labels: etiquetas,
             datasets: [{
-                data: Object.values(conteo),
+                data: Object.values(agrupado),
                 backgroundColor: colores,
                 borderColor: "#ffffff",
                 borderWidth: 2
