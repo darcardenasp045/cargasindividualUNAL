@@ -9,23 +9,68 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- PapaParse -->
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-  <!-- Chart.js y Plugin DataLabels -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+  <!-- Chart.js y Plugin DataLabels (versiones fijadas) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 
   <style>
-    body { background: #f4f6f8; }
-    .card { background: white; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    :root {
+      --brand: #006633;
+      --brand-700: #00522a;
+      --ink: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --surface: #ffffff;
+      --bg: #f4f5f7;
+      --ok: #15803d;
+      --bad: #b91c1c;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, Arial, sans-serif;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, .05);
+    }
+
     .chart-container { position: relative; height: 350px; }
-    .tab-btn.active { background: #006633; color: white; }
+    .chart-tall { position: relative; }
+    .scroll-chart { max-height: 560px; overflow-y: auto; }
+
+    .tab-btn {
+      background: #fff;
+      color: #374151;
+      border: 1px solid #d1d5db;
+    }
+    .tab-btn:hover:not(.active) { background: #f3f4f6; }
+    .tab-btn.active {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+    }
+
     .instrumento-row:hover { background: #f0fdf4; cursor: pointer; }
+
+    th {
+      font-size: .72rem;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--muted);
+      font-weight: 700;
+    }
 
     .spinner {
       border: 4px solid rgba(0, 102, 51, 0.1);
       width: 44px;
       height: 44px;
       border-radius: 50%;
-      border-left-color: #006633;
+      border-left-color: var(--brand);
       animation: spin 1s linear infinite;
     }
     @keyframes spin {
@@ -40,13 +85,15 @@
       .card { box-shadow: none !important; border: 1px solid #ddd; break-inside: avoid; }
       .no-print, button { display: none !important; }
       .chart-container { break-inside: avoid; height: 300px !important; }
+      .scroll-chart { max-height: none !important; overflow: visible !important; }
+      .chart-tall { break-inside: auto; }
       main { max-width: 100%; padding: 8px; }
       canvas { max-width: 100% !important; }
     }
   </style>
 </head>
 
-<body class="text-gray-800">
+<body>
 
 <header class="bg-[#006633] text-white shadow">
   <div class="max-w-[1500px] mx-auto px-6 py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -56,12 +103,12 @@
     </div>
 
     <div class="flex gap-3 no-print">
-      <button id="btnSincronizar" onclick="cargarDesdeUrl()" class="bg-green-700 text-white font-bold px-5 py-2.5 rounded-lg hover:bg-green-800 transition flex items-center gap-2">
-        <span>🔄 Actualizar datos</span>
+      <button id="btnSincronizar" onclick="cargarDesdeUrl()" class="bg-green-700 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-green-800 transition">
+        Actualizar datos
       </button>
 
-      <button onclick="window.print()" class="bg-green-800 text-white font-bold px-5 py-2.5 rounded-lg hover:bg-green-900">
-        🖨️ Imprimir / PDF
+      <button onclick="window.print()" class="bg-green-800 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-green-900 transition">
+        Imprimir / PDF
       </button>
     </div>
   </div>
@@ -75,8 +122,8 @@
     <h2 class="text-2xl font-bold">Análisis de Cargas Laborales</h2>
     <p id="mensajeCarga" class="text-gray-500 max-w-2xl mx-auto mt-3">Conectando y obteniendo la información en tiempo real desde Google Sheets...</p>
     <div class="mt-6 flex justify-center">
-      <button onclick="cargarDesdeUrl()" class="bg-[#006633] text-white font-bold px-6 py-3 rounded-lg hover:bg-green-800 transition">
-        🔄 Sincronizar desde Google Sheets
+      <button onclick="cargarDesdeUrl()" class="bg-[#006633] text-white font-semibold px-6 py-3 rounded-lg hover:bg-green-800 transition">
+        Sincronizar desde Google Sheets
       </button>
     </div>
   </section>
@@ -94,6 +141,12 @@
       <div id="estadoArchivo" class="text-sm bg-green-100 text-green-800 px-4 py-2 rounded-lg font-semibold"></div>
     </div>
 
+    <!-- AVISO DE COLUMNAS FALTANTES -->
+    <div id="avisoColumnas" class="hidden mb-5 text-sm bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-lg">
+      La hoja no contiene las columnas <strong>ES ESENCIAL?</strong> y <strong>ES ADICIONAL?</strong>.
+      Hasta que se agreguen, todas las funciones aparecen como <strong>No disponible</strong>.
+    </div>
+
     <!-- FILTROS -->
     <div class="card p-5 mb-6 no-print">
       <div class="flex justify-between items-center mb-4">
@@ -106,28 +159,28 @@
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div>
           <label class="text-xs font-bold text-gray-500 uppercase">Sede</label>
-          <select id="filtroSede" class="w-full border rounded-lg p-2.5 mt-1">
+          <select id="filtroSede" class="w-full border border-gray-300 rounded-lg p-2.5 mt-1 bg-white">
             <option value="">Todas</option>
           </select>
         </div>
 
         <div>
           <label class="text-xs font-bold text-gray-500 uppercase">Dependencia</label>
-          <select id="filtroDependencia" class="w-full border rounded-lg p-2.5 mt-1">
+          <select id="filtroDependencia" class="w-full border border-gray-300 rounded-lg p-2.5 mt-1 bg-white">
             <option value="">Todas</option>
           </select>
         </div>
 
         <div>
           <label class="text-xs font-bold text-gray-500 uppercase">Nivel jerárquico</label>
-          <select id="filtroNivel" class="w-full border rounded-lg p-2.5 mt-1">
+          <select id="filtroNivel" class="w-full border border-gray-300 rounded-lg p-2.5 mt-1 bg-white">
             <option value="">Todos</option>
           </select>
         </div>
 
         <div>
           <label class="text-xs font-bold text-gray-500 uppercase">Instrumento</label>
-          <select id="filtroInstrumento" class="w-full border rounded-lg p-2.5 mt-1">
+          <select id="filtroInstrumento" class="w-full border border-gray-300 rounded-lg p-2.5 mt-1 bg-white">
             <option value="">Todos</option>
           </select>
         </div>
@@ -135,7 +188,7 @@
     </div>
 
     <!-- KPIs -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
       <div class="card p-5 border-t-4 border-[#006633]">
         <p class="text-xs font-bold text-gray-500 uppercase">Instrumentos</p>
         <p id="kpiInstrumentos" class="text-3xl font-bold mt-2">0</p>
@@ -149,9 +202,15 @@
       </div>
 
       <div class="card p-5 border-t-4 border-purple-600">
-        <p class="text-xs font-bold text-gray-500 uppercase">Funciones analizadas</p>
+        <p class="text-xs font-bold text-gray-500 uppercase">Funciones registradas</p>
         <p id="kpiFunciones" class="text-3xl font-bold mt-2">0</p>
-        <p class="text-xs text-gray-400 mt-2">Funciones esenciales</p>
+        <p class="text-xs text-gray-400 mt-2">Funciones distintas por instrumento</p>
+      </div>
+
+      <div class="card p-5 border-t-4 border-emerald-600">
+        <p class="text-xs font-bold text-gray-500 uppercase">Esenciales realizadas</p>
+        <p id="kpiEsenciales" class="text-3xl font-bold mt-2">—</p>
+        <p id="kpiEsencialesSub" class="text-xs text-gray-400 mt-2">Porcentaje de funciones esenciales que se realizan</p>
       </div>
 
       <div class="card p-5 border-t-4 border-amber-500">
@@ -170,24 +229,33 @@
     <!-- PESTAÑAS -->
     <div class="flex gap-2 mb-5 overflow-x-auto no-print">
       <button class="tab-btn active px-5 py-2 rounded-lg font-semibold whitespace-nowrap" onclick="mostrarTab('resumen', this)">Resumen</button>
-      <button class="tab-btn px-5 py-2 rounded-lg font-semibold bg-white whitespace-nowrap" onclick="mostrarTab('funciones', this)">Funciones</button>
-      <button class="tab-btn px-5 py-2 rounded-lg font-semibold bg-white whitespace-nowrap" onclick="mostrarTab('actividades', this)">Actividades</button>
-      <button class="tab-btn px-5 py-2 rounded-lg font-semibold bg-white whitespace-nowrap" onclick="mostrarTab('servidores', this)">Servidores</button>
+      <button class="tab-btn px-5 py-2 rounded-lg font-semibold whitespace-nowrap" onclick="mostrarTab('funciones', this)">Funciones</button>
+      <button class="tab-btn px-5 py-2 rounded-lg font-semibold whitespace-nowrap" onclick="mostrarTab('actividades', this)">Actividades</button>
+      <button class="tab-btn px-5 py-2 rounded-lg font-semibold whitespace-nowrap" onclick="mostrarTab('servidores', this)">Servidores</button>
     </div>
 
     <!-- RESUMEN -->
     <div id="tab-resumen" class="tab-content">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="card p-5">
-          <h3 class="font-bold text-lg">Índice de carga por servidor</h3>
-          <p class="text-xs text-gray-500 mt-1 mb-4">Valor registrado en TOTAL CARGA</p>
-          <div class="chart-container"><canvas id="chartCarga"></canvas></div>
-        </div>
 
+      <div class="card p-5">
+        <h3 class="font-bold text-lg">Índice de carga por instrumento</h3>
+        <p class="text-xs text-gray-500 mt-1 mb-4">Valor registrado en TOTAL CARGA. Pase el cursor sobre una barra para ver la denominación.</p>
+        <div class="scroll-chart">
+          <div id="wrapCarga" class="chart-tall"><canvas id="chartCarga"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
         <div class="card p-5">
           <h3 class="font-bold text-lg">Ejecución de funciones</h3>
           <p class="text-xs text-gray-500 mt-1 mb-4">Funciones que el servidor manifiesta realizar o no realizar</p>
           <div class="chart-container"><canvas id="chartFunciones"></canvas></div>
+        </div>
+
+        <div class="card p-5">
+          <h3 class="font-bold text-lg">Funciones esenciales y adicionales</h3>
+          <p class="text-xs text-gray-500 mt-1 mb-4">Cada función clasificada según si es esencial o adicional al cargo, y si se realiza</p>
+          <div class="chart-container"><canvas id="chartFuncionesTipo"></canvas></div>
         </div>
       </div>
 
@@ -210,16 +278,17 @@
     <div id="tab-funciones" class="tab-content hidden">
       <div class="card overflow-hidden">
         <div class="p-5 border-b">
-          <h3 class="font-bold text-lg">Funciones esenciales</h3>
-          <p class="text-sm text-gray-500 mt-1">Funciones identificadas en los instrumentos seleccionados.</p>
+          <h3 class="font-bold text-lg">Detalle de funciones</h3>
+          <p class="text-sm text-gray-500 mt-1">Funciones de los instrumentos seleccionados, con su clasificación y si el servidor las realiza.</p>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
-            <thead class="bg-gray-100 text-gray-600">
+            <thead class="bg-gray-50">
               <tr>
                 <th class="p-3 text-left">Instrumento</th>
                 <th class="p-3 text-left">Cargo</th>
                 <th class="p-3 text-left">Función</th>
+                <th class="p-3 text-center">Tipo</th>
                 <th class="p-3 text-center">Realiza</th>
                 <th class="p-3 text-left">Motivo no realización</th>
               </tr>
@@ -252,7 +321,7 @@
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-xs">
-            <thead class="bg-gray-100 text-gray-600">
+            <thead class="bg-gray-50">
               <tr>
                 <th class="p-3 text-left">Instrumento</th>
                 <th class="p-3 text-left">Flujo</th>
@@ -279,7 +348,7 @@
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
-            <thead class="bg-gray-100 text-gray-600">
+            <thead class="bg-gray-50">
               <tr>
                 <th class="p-3 text-left">Instrumento</th>
                 <th class="p-3 text-left">Sede</th>
@@ -288,6 +357,7 @@
                 <th class="p-3 text-center">Código</th>
                 <th class="p-3 text-center">Grado</th>
                 <th class="p-3 text-center">Funciones</th>
+                <th class="p-3 text-center">Esenciales realizadas</th>
                 <th class="p-3 text-center">Actividades</th>
                 <th class="p-3 text-right">HH / mes</th>
                 <th class="p-3 text-right">Carga</th>
@@ -309,9 +379,31 @@
 ============================================================ */
 const URL_PUBLICADA_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSXhiVU01O2m1zPLFCB2j5ZEsxkDyD-tCFgivexzlIpT06mLyRcD0n7a1TmCCjVbA/pub?gid=1711072567&single=true&output=csv";
 
+const COLORES = {
+    marca: "#006633",
+    si: "#006633",
+    no: "#b91c1c",
+    sinInfo: "#9ca3af",
+    texto: "#111827",
+    secundario: "#6b7280"
+};
+
 Chart.register(ChartDataLabels);
-Chart.defaults.font.family = "Arial, Helvetica, sans-serif";
-Chart.defaults.color = "#374151";
+Chart.defaults.font.family = "'Segoe UI', system-ui, Arial, sans-serif";
+Chart.defaults.font.size = 12;
+Chart.defaults.color = "#4b5563";
+Chart.defaults.borderColor = "#e5e7eb";
+Chart.defaults.plugins.tooltip.backgroundColor = "#111827";
+Chart.defaults.plugins.tooltip.titleColor = "#ffffff";
+Chart.defaults.plugins.tooltip.bodyColor = "#e5e7eb";
+Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.plugins.tooltip.cornerRadius = 6;
+Chart.defaults.plugins.tooltip.boxPadding = 4;
+Chart.defaults.plugins.legend.labels.boxWidth = 10;
+Chart.defaults.plugins.legend.labels.boxHeight = 10;
+
+/* Texto para datos que no vienen diligenciados en la hoja */
+const NO_DISPONIBLE = "No disponible";
 
 /* ============================================================
    VARIABLES
@@ -338,6 +430,8 @@ const CAMPOS = {
     grado: "GRADO",
     dedicacion: ["DEDICACION", "DEDICACIÓN"],
     funcion: ["DESCRIPCION DE FUNCIONES ESENCIALES", "DESCRIPCIÓN DE FUNCIONES ESENCIALES", "DESCRIPCION DE FUNCIONES", "DESCRIPCIÓN DE FUNCIONES"],
+    esencial: ["ES ESENCIAL?", "ES ESENCIAL"],
+    adicional: ["ES ADICIONAL?", "ES ADICIONAL"],
     realiza: ["REALIZAS ESTA FUNCION SI/NO", "REALIZAS ESTA FUNCIÓN SI/NO"],
     motivo: ["MOTIVO POR LA NO REALIZACION", "MOTIVO POR LA NO REALIZACIÓN"],
     procedimiento: "PROCEDIMIENTO",
@@ -365,7 +459,7 @@ function normalizarEncabezado(texto) {
         .trim()
         .toUpperCase()
         .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "");
+        .replace(/[̀-ͯ]/g, "");
 }
 
 function limpiarTexto(valor) {
@@ -406,6 +500,37 @@ function valorCampo(fila, campo) {
     return "";
 }
 
+function columnaDisponible(campo) {
+    const candidatos = Array.isArray(campo) ? campo : [campo];
+    if (!datos.length) return false;
+    return candidatos.some(candidato => normalizarEncabezado(candidato) in datos[0]);
+}
+
+function esSI(valor) {
+    const texto = limpiarTexto(valor).toUpperCase();
+    return texto === "SI" || texto === "SÍ";
+}
+
+/* Clasifica una fila de función: "si" | "no" | "otro" */
+function valorRealiza(fila) {
+    const texto = limpiarTexto(valorCampo(fila, CAMPOS.realiza)).toUpperCase();
+    if (texto === "SI" || texto === "SÍ") return "si";
+    if (texto === "NO") return "no";
+    return "otro";
+}
+
+/* Clasifica una fila de función: "Esencial" | "Adicional" | "No disponible" */
+function clasificarFuncion(fila) {
+    if (esSI(valorCampo(fila, CAMPOS.esencial))) return "Esencial";
+    if (esSI(valorCampo(fila, CAMPOS.adicional))) return "Adicional";
+    return "No disponible";
+}
+
+/* Filas de datos que tienen una función descrita */
+function filasConFuncion(lista) {
+    return lista.filter(fila => limpiarTexto(valorCampo(fila, CAMPOS.funcion)));
+}
+
 /* ============================================================
    CONEXIÓN A GOOGLE SHEETS VÍA PAPAPARSE
 ============================================================ */
@@ -427,7 +552,7 @@ function cargarDesdeUrl() {
             if (btnSinc) btnSinc.disabled = false;
 
             if (!resultados.data || resultados.data.length < 2) {
-                alert("La hoja de cálculo no contiene suficientes datos.");
+                if (mensaje) mensaje.textContent = "La hoja de cálculo no contiene suficientes datos.";
                 return;
             }
 
@@ -438,7 +563,6 @@ function cargarDesdeUrl() {
             if (loader) loader.classList.add("hidden");
             if (btnSinc) btnSinc.disabled = false;
             if (mensaje) mensaje.textContent = "No se pudo sincronizar automáticamente. Compruebe su conexión a internet.";
-            alert("Error al descargar la hoja de cálculo.");
         }
     });
 }
@@ -471,6 +595,9 @@ function procesarMatrizDatos(matriz, origenNombre) {
 
     $("nombreArchivo").textContent = origenNombre;
     $("estadoArchivo").textContent = `${obtenerInstrumentos(datos).length} instrumentos detectados`;
+
+    const faltanColumnas = !(columnaDisponible(CAMPOS.esencial) && columnaDisponible(CAMPOS.adicional));
+    $("avisoColumnas").classList.toggle("hidden", !faltanColumnas);
 
     actualizarOpcionesFiltros();
     actualizarDashboard();
@@ -569,25 +696,21 @@ function actualizarOpcionesFiltros(filtroCambiado) {
         });
     }
 
-    // Actualizar SEDE si no fue el filtro que disparó la acción
     if (filtroCambiado !== "filtroSede") {
         const sedesPosibles = valoresUnicos(obtenerSubconjunto('sede').map(x => limpiarTexto(valorCampo(x, CAMPOS.sede))));
         llenarSelectPreservando("filtroSede", sedesPosibles, valSede);
     }
 
-    // Actualizar DEPENDENCIA si no fue el filtro que disparó la acción
     if (filtroCambiado !== "filtroDependencia") {
         const depsPosibles = valoresUnicos(obtenerSubconjunto('dependencia').map(x => limpiarTexto(valorCampo(x, CAMPOS.dependencia))));
         llenarSelectPreservando("filtroDependencia", depsPosibles, valDependencia);
     }
 
-    // Actualizar NIVEL si no fue el filtro que disparó la acción
     if (filtroCambiado !== "filtroNivel") {
         const nivelesPosibles = valoresUnicos(obtenerSubconjunto('nivel').map(x => limpiarTexto(valorCampo(x, CAMPOS.nivel))));
         llenarSelectPreservando("filtroNivel", nivelesPosibles, valNivel);
     }
 
-    // Actualizar INSTRUMENTO si no fue el filtro que disparó la acción
     if (filtroCambiado !== "filtroInstrumento") {
         const instPosibles = obtenerInstrumentos(obtenerSubconjunto('instrumento')).map(x => x.archivo);
         llenarSelectPreservando("filtroInstrumento", instPosibles, valInstrumento);
@@ -685,10 +808,19 @@ function obtenerInstrumentos(lista) {
         let carga = null;
         let horas = 0;
         let actividades = 0;
+        let esencialesTotal = 0;
+        let esencialesRealizadas = 0;
 
         filasInstrumento.forEach(fila => {
             const funcion = limpiarTexto(fila.__FUNCION || valorCampo(fila, CAMPOS.funcion));
             if (funcion) funciones.add(funcion);
+
+            if (limpiarTexto(valorCampo(fila, CAMPOS.funcion))) {
+                if (clasificarFuncion(fila) === "Esencial") {
+                    esencialesTotal++;
+                    if (valorRealiza(fila) === "si") esencialesRealizadas++;
+                }
+            }
 
             const cargaFila = numero(valorCampo(fila, CAMPOS.carga));
             if (cargaFila !== 0) carga = cargaFila;
@@ -710,7 +842,9 @@ function obtenerInstrumentos(lista) {
             carga,
             horas,
             funciones,
-            actividades
+            actividades,
+            esencialesTotal,
+            esencialesRealizadas
         });
     });
 
@@ -744,6 +878,23 @@ function actualizarKPIs() {
     instrumentos.forEach(x => funciones += x.funciones.size);
     $("kpiFunciones").textContent = funciones;
 
+    // Métrica de funciones esenciales / adicionales
+    const conFuncion = filasConFuncion(datosFiltrados);
+    const esenciales = conFuncion.filter(fila => clasificarFuncion(fila) === "Esencial");
+    const esencialesRealizadas = esenciales.filter(fila => valorRealiza(fila) === "si").length;
+    const adicionalesRealizadas = conFuncion.filter(fila =>
+        clasificarFuncion(fila) === "Adicional" && valorRealiza(fila) === "si"
+    ).length;
+
+    if (esenciales.length) {
+        const porcentaje = esencialesRealizadas / esenciales.length * 100;
+        $("kpiEsenciales").textContent = formatoNumero(porcentaje, 1) + " %";
+        $("kpiEsencialesSub").textContent = `${esencialesRealizadas} de ${esenciales.length} esenciales · ${adicionalesRealizadas} adicionales realizadas`;
+    } else {
+        $("kpiEsenciales").textContent = "—";
+        $("kpiEsencialesSub").textContent = "Sin funciones clasificadas como esenciales";
+    }
+
     const actividades = datosFiltrados.filter(fila => limpiarTexto(valorCampo(fila, CAMPOS.producto)));
     $("kpiActividades").textContent = actividades.length;
 
@@ -765,9 +916,47 @@ function destruirGrafico(nombre) {
     }
 }
 
+/* Ajusta la altura del contenedor según la cantidad de barras, para que no se compriman */
+function ajustarAltura(idContenedor, cantidad, porFila = 28, minimo = 300) {
+    const contenedor = $(idContenedor);
+    if (!contenedor) return;
+    contenedor.style.height = Math.max(minimo, cantidad * porFila + 40) + "px";
+}
+
+/* Muestra un mensaje en lugar de un gráfico vacío. Devuelve true si hay datos para graficar. */
+function marcarVacio(idCanvas, hayDatos) {
+    const canvas = $(idCanvas);
+    const contenedor = canvas.parentElement;
+    let mensaje = contenedor.querySelector(".mensaje-vacio");
+
+    if (hayDatos) {
+        if (mensaje) mensaje.remove();
+        canvas.style.visibility = "";
+        return true;
+    }
+
+    if (!mensaje) {
+        mensaje = document.createElement("div");
+        mensaje.className = "mensaje-vacio absolute inset-0 flex flex-col items-center justify-center text-center text-gray-400 p-6";
+        mensaje.innerHTML = `<span class="text-base font-semibold text-gray-500">${NO_DISPONIBLE}</span><span class="text-xs mt-1">Sin datos para la selección actual</span>`;
+        contenedor.appendChild(mensaje);
+    }
+    canvas.style.visibility = "hidden";
+    return false;
+}
+
+/* Celda de tabla: muestra "No disponible" en gris cuando el valor está vacío */
+function celda(texto) {
+    const valor = limpiarTexto(texto);
+    return valor
+        ? escapar(valor)
+        : `<span class="text-gray-400 italic">${NO_DISPONIBLE}</span>`;
+}
+
 function actualizarGraficos() {
     graficoCarga();
     graficoFunciones();
+    graficoFuncionesTipo();
     graficoTipoCarga();
     graficoImpacto();
     graficoFlujoHoras();
@@ -780,47 +969,62 @@ function graficoCarga() {
         .filter(x => x.carga !== null)
         .sort((a, b) => b.carga - a.carga);
 
-    const etiquetas = instrumentos.map(x => {
-        const cargo = x.denominacion ? ` - ${x.denominacion}` : "";
-        return x.archivo.replace(/\.xlsx?$/i, "") + cargo;
-    });
+    ajustarAltura("wrapCarga", instrumentos.length, 28, 300);
+
+    if (!marcarVacio("chartCarga", instrumentos.length > 0)) return;
 
     graficos.carga = new Chart($("chartCarga"), {
         type: "bar",
         data: {
-            labels: etiquetas,
+            labels: instrumentos.map(x => x.archivo.replace(/\.xlsx?$/i, "")),
             datasets: [{
                 label: "Índice de carga",
                 data: instrumentos.map(x => x.carga),
-                backgroundColor: "#006633",
-                borderRadius: 5
+                backgroundColor: COLORES.marca,
+                borderRadius: 3,
+                barThickness: 16
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
             indexAxis: "y",
-            layout: { padding: { right: 55 } },
+            layout: { padding: { right: 60 } },
             plugins: {
                 legend: { display: false },
                 datalabels: {
                     display: true,
                     anchor: "end",
                     align: "right",
-                    offset: 5,
+                    offset: 4,
                     clip: false,
-                    color: "#1f2937",
-                    font: { weight: "bold", size: 12 },
+                    color: COLORES.texto,
+                    font: { weight: "600", size: 11 },
                     formatter(valor) { return formatoNumero(valor, 4); }
                 },
                 tooltip: {
                     callbacks: {
+                        title(items) {
+                            const instrumento = instrumentos[items[0].dataIndex];
+                            return instrumento.denominacion
+                                ? `${instrumento.archivo} · ${instrumento.denominacion}`
+                                : instrumento.archivo;
+                        },
                         label(context) { return "Índice: " + formatoNumero(context.raw, 4); }
                     }
                 }
             },
             scales: {
-                x: { beginAtZero: true, grace: "15%", title: { display: true, text: "Índice TOTAL CARGA" } }
+                x: {
+                    beginAtZero: true,
+                    grace: "12%",
+                    title: { display: true, text: "Índice TOTAL CARGA" },
+                    grid: { color: "#f1f5f9" }
+                },
+                y: {
+                    ticks: { autoSkip: false, font: { size: 11 } },
+                    grid: { display: false }
+                }
             }
         }
     });
@@ -830,25 +1034,24 @@ function graficoFunciones() {
     destruirGrafico("funciones");
     let si = 0, no = 0, otros = 0;
 
-    datosFiltrados.forEach(fila => {
-        const funcionOriginal = limpiarTexto(valorCampo(fila, CAMPOS.funcion));
-        if (!funcionOriginal) return;
-
-        const realiza = limpiarTexto(valorCampo(fila, CAMPOS.realiza)).toUpperCase();
-        if (realiza === "SI" || realiza === "SÍ") si++;
-        else if (realiza === "NO") no++;
+    filasConFuncion(datosFiltrados).forEach(fila => {
+        const realiza = valorRealiza(fila);
+        if (realiza === "si") si++;
+        else if (realiza === "no") no++;
         else otros++;
     });
 
     const labels = ["Sí realiza", "No realiza"];
     const valores = [si, no];
-    const colores = ["#006633", "#dc2626"];
+    const colores = [COLORES.si, COLORES.no];
 
     if (otros > 0) {
-        labels.push("Sin información");
+        labels.push("No disponible");
         valores.push(otros);
-        colores.push("#9ca3af");
+        colores.push(COLORES.sinInfo);
     }
+
+    if (!marcarVacio("chartFunciones", valores.some(v => v > 0))) return;
 
     graficos.funciones = new Chart($("chartFunciones"), {
         type: "doughnut",
@@ -858,18 +1061,18 @@ function graficoFunciones() {
                 data: valores,
                 backgroundColor: colores,
                 borderColor: "#ffffff",
-                borderWidth: 3
+                borderWidth: 2
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            cutout: "48%",
+            cutout: "55%",
             plugins: {
-                legend: { position: "bottom", labels: { padding: 20, usePointStyle: true } },
+                legend: { position: "bottom", labels: { padding: 18, usePointStyle: true } },
                 datalabels: {
                     color: "#ffffff",
-                    font: { weight: "bold", size: 13 },
+                    font: { weight: "bold", size: 12 },
                     textAlign: "center",
                     formatter(valor, contexto) {
                         if (valor === 0) return "";
@@ -884,6 +1087,53 @@ function graficoFunciones() {
     });
 }
 
+/* Barras apiladas: tipo de función (esencial / adicional / sin clasificar) × realiza */
+function graficoFuncionesTipo() {
+    destruirGrafico("funcionesTipo");
+
+    const tipos = ["Esencial", "Adicional", "No disponible"];
+    const conteo = {};
+    tipos.forEach(t => conteo[t] = { si: 0, no: 0, otro: 0 });
+
+    filasConFuncion(datosFiltrados).forEach(fila => {
+        conteo[clasificarFuncion(fila)][valorRealiza(fila)]++;
+    });
+
+    const totalFunciones = tipos.reduce((a, t) => a + conteo[t].si + conteo[t].no + conteo[t].otro, 0);
+    if (!marcarVacio("chartFuncionesTipo", totalFunciones > 0)) return;
+
+    graficos.funcionesTipo = new Chart($("chartFuncionesTipo"), {
+        type: "bar",
+        data: {
+            labels: tipos,
+            datasets: [
+                { label: "Sí realiza", data: tipos.map(t => conteo[t].si), backgroundColor: COLORES.si, borderRadius: 3 },
+                { label: "No realiza", data: tipos.map(t => conteo[t].no), backgroundColor: COLORES.no, borderRadius: 3 },
+                { label: "No disponible", data: tipos.map(t => conteo[t].otro), backgroundColor: COLORES.sinInfo, borderRadius: 3 }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: "y",
+            plugins: {
+                legend: { position: "bottom", labels: { padding: 16, usePointStyle: true } },
+                datalabels: {
+                    anchor: "center",
+                    align: "center",
+                    color: "#ffffff",
+                    font: { weight: "bold", size: 12 },
+                    formatter(valor) { return valor > 0 ? valor : ""; }
+                }
+            },
+            scales: {
+                x: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { color: "#f1f5f9" } },
+                y: { stacked: true, grid: { display: false } }
+            }
+        }
+    });
+}
+
 function graficoTipoCarga() {
     destruirGrafico("tipoCarga");
     const conteo = {};
@@ -892,39 +1142,45 @@ function graficoTipoCarga() {
         const actividad = limpiarTexto(valorCampo(fila, CAMPOS.producto));
         if (!actividad) return;
 
-        const tipo = limpiarTexto(valorCampo(fila, CAMPOS.interface)) || "Sin clasificación";
+        const tipo = limpiarTexto(valorCampo(fila, CAMPOS.interface)) || "No disponible";
         conteo[tipo] = (conteo[tipo] || 0) + 1;
     });
 
-    const colores = ["#006633", "#2563eb", "#7c3aed", "#d97706", "#0891b2", "#be123c", "#4b5563", "#65a30d"];
+    // Paleta monocromática del color de marca; los tonos claros usan texto oscuro
+    const paleta = ["#006633", "#2f7d52", "#5a9a76", "#8fbfa5", "#374151", "#6b7280", "#9ca3af", "#d1d5db"];
+    const etiquetas = Object.keys(conteo);
+    const colores = etiquetas.map((_, i) => paleta[i % paleta.length]);
+    const colorTexto = etiquetas.map((_, i) => (i % paleta.length) >= 3 ? COLORES.texto : "#ffffff");
+
+    if (!marcarVacio("chartTipoCarga", etiquetas.length > 0)) return;
 
     graficos.tipoCarga = new Chart($("chartTipoCarga"), {
         type: "doughnut",
         data: {
-            labels: Object.keys(conteo),
+            labels: etiquetas,
             datasets: [{
                 data: Object.values(conteo),
                 backgroundColor: colores,
                 borderColor: "#ffffff",
-                borderWidth: 3
+                borderWidth: 2
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            cutout: "45%",
+            cutout: "55%",
             plugins: {
                 legend: { position: "bottom", labels: { padding: 15, usePointStyle: true } },
                 datalabels: {
-                    color: "#ffffff",
+                    color(contexto) { return colorTexto[contexto.dataIndex]; },
                     font: { weight: "bold", size: 11 },
                     textAlign: "center",
                     formatter(valor, contexto) {
-                        if (valor === 0) return "";
                         const data = contexto.chart.data.datasets[0].data;
                         const total = data.reduce((a, b) => a + b, 0);
-                        const porcentaje = (valor / total * 100).toFixed(1);
-                        return valor + "\n" + porcentaje.replace(".", ",") + "%";
+                        const porcentaje = total > 0 ? valor / total * 100 : 0;
+                        if (porcentaje < 5) return "";
+                        return valor + "\n" + porcentaje.toFixed(1).replace(".", ",") + "%";
                     }
                 }
             }
@@ -940,9 +1196,11 @@ function graficoImpacto() {
         const actividad = limpiarTexto(valorCampo(fila, CAMPOS.producto));
         if (!actividad) return;
 
-        const impacto = limpiarTexto(valorCampo(fila, CAMPOS.impacto)) || "Sin información";
+        const impacto = limpiarTexto(valorCampo(fila, CAMPOS.impacto)) || "No disponible";
         conteo[impacto] = (conteo[impacto] || 0) + 1;
     });
+
+    if (!marcarVacio("chartImpacto", Object.keys(conteo).length > 0)) return;
 
     graficos.impacto = new Chart($("chartImpacto"), {
         type: "bar",
@@ -951,8 +1209,8 @@ function graficoImpacto() {
             datasets: [{
                 label: "Actividades",
                 data: Object.values(conteo),
-                backgroundColor: "#2563eb",
-                borderRadius: 5
+                backgroundColor: COLORES.marca,
+                borderRadius: 4
             }]
         },
         options: {
@@ -964,13 +1222,14 @@ function graficoImpacto() {
                 datalabels: {
                     anchor: "end",
                     align: "top",
-                    color: "#1f2937",
-                    font: { weight: "bold", size: 13 },
+                    color: COLORES.texto,
+                    font: { weight: "bold", size: 12 },
                     formatter(valor) { return valor; }
                 }
             },
             scales: {
-                y: { beginAtZero: true, grace: "15%", ticks: { precision: 0 } }
+                y: { beginAtZero: true, grace: "15%", ticks: { precision: 0 }, grid: { color: "#f1f5f9" } },
+                x: { grid: { display: false } }
             }
         }
     });
@@ -984,7 +1243,7 @@ function graficoFlujoHoras() {
         const actividad = limpiarTexto(valorCampo(fila, CAMPOS.producto));
         if (!actividad) return;
 
-        const flujo = limpiarTexto(valorCampo(fila, CAMPOS.flujo)) || "Sin información";
+        const flujo = limpiarTexto(valorCampo(fila, CAMPOS.flujo)) || "No disponible";
         const horas = numero(valorCampo(fila, CAMPOS.horas));
         agrupado[flujo] = (agrupado[flujo] || 0) + horas;
     });
@@ -993,15 +1252,18 @@ function graficoFlujoHoras() {
         .sort((a, b) => b[1] - a[1])
         .slice(0, 12);
 
+    if (!marcarVacio("chartFlujoHoras", ordenado.length > 0)) return;
+
     graficos.flujoHoras = new Chart($("chartFlujoHoras"), {
         type: "bar",
         data: {
-            labels: ordenado.map(x => x[0]),
+            labels: ordenado.map(x => cortarTexto(x[0], 50)),
             datasets: [{
                 label: "Horas / mes",
                 data: ordenado.map(x => x[1]),
-                backgroundColor: "#006633",
-                borderRadius: 5
+                backgroundColor: COLORES.marca,
+                borderRadius: 3,
+                barThickness: 16
             }]
         },
         options: {
@@ -1014,15 +1276,16 @@ function graficoFlujoHoras() {
                 datalabels: {
                     anchor: "end",
                     align: "right",
-                    offset: 5,
+                    offset: 4,
                     clip: false,
-                    color: "#1f2937",
-                    font: { weight: "bold", size: 11 },
+                    color: COLORES.texto,
+                    font: { weight: "600", size: 11 },
                     formatter(valor) { return formatoNumero(valor, 2) + " h"; }
                 }
             },
             scales: {
-                x: { beginAtZero: true, grace: "20%" }
+                x: { beginAtZero: true, grace: "20%", grid: { color: "#f1f5f9" } },
+                y: { ticks: { autoSkip: false, font: { size: 11 } }, grid: { display: false } }
             }
         }
     });
@@ -1039,6 +1302,8 @@ function graficoTopActividades() {
     .sort((a, b) => b.horas - a.horas)
     .slice(0, 10);
 
+    if (!marcarVacio("chartTopActividades", actividades.length > 0)) return;
+
     graficos.topActividades = new Chart($("chartTopActividades"), {
         type: "bar",
         data: {
@@ -1046,8 +1311,9 @@ function graficoTopActividades() {
             datasets: [{
                 label: "HH / mes",
                 data: actividades.map(x => x.horas),
-                backgroundColor: "#7c3aed",
-                borderRadius: 5
+                backgroundColor: COLORES.marca,
+                borderRadius: 3,
+                barThickness: 16
             }]
         },
         options: {
@@ -1060,15 +1326,16 @@ function graficoTopActividades() {
                 datalabels: {
                     anchor: "end",
                     align: "right",
-                    offset: 5,
+                    offset: 4,
                     clip: false,
-                    color: "#1f2937",
-                    font: { weight: "bold", size: 11 },
+                    color: COLORES.texto,
+                    font: { weight: "600", size: 11 },
                     formatter(valor) { return formatoNumero(valor, 2) + " h"; }
                 }
             },
             scales: {
-                x: { beginAtZero: true, grace: "20%" }
+                x: { beginAtZero: true, grace: "20%", grid: { color: "#f1f5f9" } },
+                y: { ticks: { autoSkip: false, font: { size: 11 } }, grid: { display: false } }
             }
         }
     });
@@ -1077,35 +1344,40 @@ function graficoTopActividades() {
 /* ============================================================
    TABLA FUNCIONES
 ============================================================ */
+const ESTILO_TIPO = {
+    "Esencial": "bg-emerald-50 text-emerald-800 border border-emerald-200",
+    "Adicional": "bg-blue-50 text-blue-800 border border-blue-200",
+    "No disponible": "bg-gray-100 text-gray-600 border border-gray-200"
+};
+
 function renderFunciones() {
     const tbody = $("tablaFunciones");
     tbody.innerHTML = "";
 
-    const filas = datosFiltrados.filter(fila => limpiarTexto(valorCampo(fila, CAMPOS.funcion)));
-
-    filas.forEach(fila => {
+    filasConFuncion(datosFiltrados).forEach(fila => {
         const funcion = limpiarTexto(valorCampo(fila, CAMPOS.funcion));
-        const realiza = limpiarTexto(valorCampo(fila, CAMPOS.realiza));
         const motivo = limpiarTexto(valorCampo(fila, CAMPOS.motivo));
         const cargo = limpiarTexto(valorCampo(fila, CAMPOS.denominacion));
+        const tipo = clasificarFuncion(fila);
+        const realiza = valorRealiza(fila);
 
         const tr = document.createElement("tr");
         tr.className = "border-b hover:bg-gray-50";
 
-        let badge = "—";
-        const realizaUpper = realiza.toUpperCase();
-        if (realizaUpper === "SI" || realizaUpper === "SÍ") {
-            badge = `<span class="bg-green-100 text-green-800 px-2 py-1 rounded font-bold">SÍ</span>`;
-        } else if (realizaUpper === "NO") {
-            badge = `<span class="bg-red-100 text-red-800 px-2 py-1 rounded font-bold">NO</span>`;
+        let badgeRealiza = celda("");
+        if (realiza === "si") {
+            badgeRealiza = `<span class="bg-green-100 text-green-800 px-2 py-1 rounded font-bold">SÍ</span>`;
+        } else if (realiza === "no") {
+            badgeRealiza = `<span class="bg-red-100 text-red-800 px-2 py-1 rounded font-bold">NO</span>`;
         }
 
         tr.innerHTML = `
             <td class="p-3 font-semibold whitespace-nowrap">${escapar(fila.__ARCHIVO)}</td>
-            <td class="p-3">${escapar(cargo || "—")}</td>
-            <td class="p-3 min-w-[400px]">${escapar(funcion)}</td>
-            <td class="p-3 text-center">${badge}</td>
-            <td class="p-3">${escapar(motivo || "—")}</td>
+            <td class="p-3">${celda(cargo)}</td>
+            <td class="p-3 min-w-[360px]">${escapar(funcion)}</td>
+            <td class="p-3 text-center whitespace-nowrap"><span class="${ESTILO_TIPO[tipo]} px-2 py-1 rounded text-xs font-semibold">${escapar(tipo)}</span></td>
+            <td class="p-3 text-center">${badgeRealiza}</td>
+            <td class="p-3">${celda(motivo)}</td>
         `;
 
         tbody.appendChild(tr);
@@ -1135,13 +1407,13 @@ function renderActividades() {
 
         tr.innerHTML = `
             <td class="p-3 font-semibold">${escapar(fila.__ARCHIVO)}</td>
-            <td class="p-3">${escapar(flujo || "—")}</td>
+            <td class="p-3">${celda(flujo)}</td>
             <td class="p-3 min-w-[350px]">${escapar(actividad)}</td>
-            <td class="p-3">${escapar(tipo || "—")}</td>
+            <td class="p-3">${celda(tipo)}</td>
             <td class="p-3 text-center">${formatoNumero(frecuencia, 0)}</td>
             <td class="p-3 text-right">${formatoNumero(estandar, 2)}</td>
             <td class="p-3 text-right font-bold text-[#006633]">${formatoNumero(horas, 2)}</td>
-            <td class="p-3 text-center">${escapar(impacto || "—")}</td>
+            <td class="p-3 text-center">${celda(impacto)}</td>
         `;
 
         tbody.appendChild(tr);
@@ -1168,6 +1440,10 @@ function renderServidores() {
             window.scrollTo({ top: 0, behavior: "smooth" });
         };
 
+        const esencialesTexto = item.esencialesTotal
+            ? `${item.esencialesRealizadas} de ${item.esencialesTotal}`
+            : "—";
+
         tr.innerHTML = `
             <td class="p-3 font-bold text-[#006633]">${escapar(item.archivo)}</td>
             <td class="p-3">${escapar(item.sede || "—")}</td>
@@ -1176,6 +1452,7 @@ function renderServidores() {
             <td class="p-3 text-center">${escapar(item.codigo || "—")}</td>
             <td class="p-3 text-center">${escapar(item.grado || "—")}</td>
             <td class="p-3 text-center">${item.funciones.size}</td>
+            <td class="p-3 text-center whitespace-nowrap">${esencialesTexto}</td>
             <td class="p-3 text-center">${item.actividades}</td>
             <td class="p-3 text-right">${formatoNumero(item.horas, 2)}</td>
             <td class="p-3 text-right text-lg font-bold">
@@ -1194,13 +1471,11 @@ function mostrarTab(nombre, boton) {
     document.querySelectorAll(".tab-content").forEach(elemento => elemento.classList.add("hidden"));
     $(`tab-${nombre}`).classList.remove("hidden");
 
-    document.querySelectorAll(".tab-btn").forEach(b => {
-        b.classList.remove("active");
-        b.classList.add("bg-white");
-    });
-
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     boton.classList.add("active");
-    boton.classList.remove("bg-white");
+
+    // Los gráficos creados en pestañas ocultas se redimensionan al mostrarse
+    Object.values(graficos).forEach(grafico => grafico.resize());
 }
 
 /* ============================================================
