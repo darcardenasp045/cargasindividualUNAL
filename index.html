@@ -7,8 +7,6 @@
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- PapaParse -->
-  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <!-- Chart.js y Plugin DataLabels (versiones fijadas) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
@@ -400,7 +398,7 @@
 /* ============================================================
    CONFIGURACIÓN Y CONSTANTES
 ============================================================ */
-const URL_PUBLICADA_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTO7P6oU44Yd3DWxdvK1aGerCaXWIqeR2Mhh35kUDCyw0Q7UaGiANHW8EntXiZdyg/pub?output=csv";
+const URL_DATOS = "https://script.google.com/macros/s/AKfycbzB3u9S3yTEjoS9mtQTu831Anq4ldLtYhaLfml5hJhaSjzclWXHvBedoUCbN7TuV6uu/exec";
 
 const COLORES = {
     marca: "#006633",
@@ -462,7 +460,7 @@ const CAMPOS = {
     flujo: ["FLUJO DE LA ACTIVIDAD", "FLUJO DE ACTIVIDAD"],
     tipoCarga: "TIPOS DE CARGA",
     herramientas: "HERRAMIENTAS",
-    frecuencia: "CANTIDAD PROMEDIO DE VECES QUE SE REALIZA ESTA ACTIVIDAD AL MES",
+    frecuencia: ["CANTIDAD PROMEDIO MES", "CANTIDAD PROMEDIO DE VECES QUE SE REALIZA ESTA ACTIVIDAD AL MES"],
     tiempoEstandar: ["TIEMPO POR CADA ACTIVIDAD EN HORAS (TIEMPO ESTANDAR)", "TIEMPO POR CADA ACTIVIDAD EN HORAS (TIEMPO ESTÁNDAR)"],
     impacto: "NIVEL DE IMPACTO",
     interface: "INTERFACE",
@@ -557,37 +555,42 @@ function filasConFuncion(lista) {
 /* ============================================================
    CONEXIÓN A GOOGLE SHEETS VÍA PAPAPARSE
 ============================================================ */
-function cargarDesdeUrl() {
+async function cargarDesdeUrl() {
     const mensaje = $("mensajeCarga");
     const loader = $("loaderSpinner");
     const btnSinc = $("btnSincronizar");
 
-    if (mensaje) mensaje.textContent = "Conectando con Google Sheets...";
+    if (mensaje) mensaje.textContent = "Conectando con la fuente de datos...";
     if (loader) loader.classList.remove("hidden");
     if (btnSinc) btnSinc.disabled = true;
 
-    Papa.parse(URL_PUBLICADA_CSV, {
-        download: true,
-        header: false,
-        skipEmptyLines: true,
-        complete: function(resultados) {
-            if (loader) loader.classList.add("hidden");
-            if (btnSinc) btnSinc.disabled = false;
+    try {
+        const respuesta = await fetch(URL_DATOS);
+        if (!respuesta.ok) throw new Error("HTTP " + respuesta.status);
 
-            if (!resultados.data || resultados.data.length < 2) {
-                if (mensaje) mensaje.textContent = "La hoja de cálculo no contiene suficientes datos.";
-                return;
-            }
-
-            procesarMatrizDatos(resultados.data, "Google Sheets (Sincronizado)");
-        },
-        error: function(err) {
-            console.error("Error PapaParse:", err);
-            if (loader) loader.classList.add("hidden");
-            if (btnSinc) btnSinc.disabled = false;
-            if (mensaje) mensaje.textContent = "No se pudo sincronizar automáticamente. Compruebe su conexión a internet.";
+        const json = await respuesta.json();
+        if (json.error || !Array.isArray(json.filas) || !Array.isArray(json.columnas)) {
+            throw new Error(json.error || "Respuesta sin datos");
         }
-    });
+
+        // Convierte el JSON a la misma matriz de texto que procesa el tablero
+        const matriz = [json.columnas, ...json.filas.map(fila =>
+            json.columnas.map(columna => fila[columna] ?? "")
+        )];
+
+        if (matriz.length < 2) {
+            if (mensaje) mensaje.textContent = "La hoja de cálculo no contiene suficientes datos.";
+            return;
+        }
+
+        procesarMatrizDatos(matriz, "Google Sheets (Sincronizado)");
+    } catch (err) {
+        console.error("Error al cargar datos:", err);
+        if (mensaje) mensaje.textContent = "No se pudo sincronizar automáticamente. Compruebe su conexión a internet.";
+    } finally {
+        if (loader) loader.classList.add("hidden");
+        if (btnSinc) btnSinc.disabled = false;
+    }
 }
 
 /* ============================================================
