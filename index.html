@@ -478,7 +478,18 @@ const CAMPOS = {
 /* ============================================================
    NORMALIZACIÓN Y UTILIDADES DE DATOS
 ============================================================ */
+/* Cache: los mismos encabezados se normalizan miles de veces con 17.000 filas */
+const cacheEncabezados = new Map();
+
 function normalizarEncabezado(texto) {
+    const clave = String(texto ?? "");
+    if (!cacheEncabezados.has(clave)) {
+        cacheEncabezados.set(clave, normalizarEncabezadoSinCache(clave));
+    }
+    return cacheEncabezados.get(clave);
+}
+
+function normalizarEncabezadoSinCache(texto) {
     return String(texto ?? "")
         .replace(/\n/g, " ")
         .replace(/\r/g, " ")
@@ -579,10 +590,8 @@ async function cargarDesdeUrl() {
             throw new Error(json.error || "Respuesta sin datos");
         }
 
-        // Convierte el JSON a la misma matriz de texto que procesa el tablero
-        const matriz = [json.columnas, ...json.filas.map(fila =>
-            json.columnas.map(columna => fila[columna] ?? "")
-        )];
+        // Cada fila ya viene como lista de valores, en el mismo orden que las columnas
+        const matriz = [json.columnas, ...json.filas];
 
         if (matriz.length < 2) {
             if (mensaje) mensaje.textContent = "La hoja de cálculo no contiene suficientes datos.";
