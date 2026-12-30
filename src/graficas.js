@@ -9,7 +9,6 @@ import {
   valorCampo,
   valorRealiza,
   clasificarFuncion,
-  filasConFuncion,
   cortarTexto
 } from "./utilidades.js";
 import { obtenerInstrumentos } from "./calculos.js";
@@ -165,7 +164,7 @@ function graficoFunciones(datos) {
   destruirGrafico("funciones");
   let si = 0, no = 0, otros = 0;
 
-  filasConFuncion(datos).forEach(fila => {
+  datos.filter(fila => fila.__TIENE_FUNCION).forEach(fila => {
     const realiza = valorRealiza(fila);
     if (realiza === "si") si++;
     else if (realiza === "no") no++;
@@ -226,7 +225,7 @@ function graficoFuncionesTipo(datos) {
   const conteo = {};
   tipos.forEach(t => conteo[t] = { si: 0, no: 0, otro: 0 });
 
-  filasConFuncion(datos).forEach(fila => {
+  datos.filter(fila => fila.__TIENE_FUNCION).forEach(fila => {
     conteo[clasificarFuncion(fila)][valorRealiza(fila)]++;
   });
 

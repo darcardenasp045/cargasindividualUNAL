@@ -8,8 +8,7 @@ import {
   valorCampo,
   limpiarTexto,
   valorRealiza,
-  clasificarFuncion,
-  filasConFuncion
+  clasificarFuncion
 } from "./utilidades.js";
 import { obtenerInstrumentos } from "./calculos.js";
 
@@ -19,20 +18,55 @@ const ESTILO_TIPO = {
   [NO_DISPONIBLE]: "bg-gray-100 text-gray-600 border border-gray-200"
 };
 
-/* Tabla de funciones: una fila por función descrita */
-export function renderFunciones(datos) {
-  const tbody = $("tablaFunciones");
+const FILAS_POR_PASO = 200;
+
+/* Muestra las filas por bloques para que la tabla no tarde en dibujarse con miles de registros.
+   Al final aparece un botón para cargar más. */
+function pintarPorBloques(idTbody, items, crearFila, numeroColumnas) {
+  const tbody = $(idTbody);
   tbody.innerHTML = "";
 
-  filasConFuncion(datos).forEach(fila => {
+  let mostradas = 0;
+  const pie = document.createElement("tr");
+  pie.className = "no-print";
+  tbody.appendChild(pie);
+
+  function pintarSiguientes() {
+    const hasta = Math.min(items.length, mostradas + FILAS_POR_PASO);
+    const fragmento = document.createDocumentFragment();
+    for (let i = mostradas; i < hasta; i++) {
+      fragmento.appendChild(crearFila(items[i]));
+    }
+    tbody.insertBefore(fragmento, pie);
+    mostradas = hasta;
+    actualizarPie();
+  }
+
+  function actualizarPie() {
+    if (mostradas >= items.length) {
+      pie.innerHTML = `<td colspan="${numeroColumnas}" class="p-3 text-center text-xs text-gray-500">Mostrando ${formatoNumero(mostradas, 0)} de ${formatoNumero(items.length, 0)}</td>`;
+      return;
+    }
+    pie.innerHTML = `<td colspan="${numeroColumnas}" class="p-3 text-center text-xs text-gray-500">
+        Mostrando ${formatoNumero(mostradas, 0)} de ${formatoNumero(items.length, 0)} ·
+        <button type="button" class="ml-1 text-[#006633] font-semibold hover:underline">Mostrar ${FILAS_POR_PASO} más</button>
+      </td>`;
+    pie.querySelector("button").addEventListener("click", pintarSiguientes);
+  }
+
+  pintarSiguientes();
+}
+
+/* Tabla de funciones: una fila por función descrita */
+export function renderFunciones(datos) {
+  const funciones = datos.filter(fila => fila.__TIENE_FUNCION);
+
+  pintarPorBloques("tablaFunciones", funciones, fila => {
     const funcion = limpiarTexto(valorCampo(fila, CAMPOS.funcion));
     const motivo = limpiarTexto(valorCampo(fila, CAMPOS.motivo));
     const cargo = limpiarTexto(valorCampo(fila, CAMPOS.denominacion));
     const tipo = clasificarFuncion(fila);
     const realiza = valorRealiza(fila);
-
-    const tr = document.createElement("tr");
-    tr.className = "border-b hover:bg-gray-50";
 
     let badgeRealiza = celda("");
     if (realiza === "si") {
@@ -41,6 +75,8 @@ export function renderFunciones(datos) {
       badgeRealiza = `<span class="bg-red-100 text-red-800 px-2 py-1 rounded font-bold">NO</span>`;
     }
 
+    const tr = document.createElement("tr");
+    tr.className = "border-b hover:bg-gray-50";
     tr.innerHTML = `
         <td class="p-3 font-semibold whitespace-nowrap">${escapar(fila.__ARCHIVO)}</td>
         <td class="p-3">${celda(cargo)}</td>
@@ -49,22 +85,15 @@ export function renderFunciones(datos) {
         <td class="p-3 text-center">${badgeRealiza}</td>
         <td class="p-3">${celda(motivo)}</td>
     `;
-
-    tbody.appendChild(tr);
-  });
+    return tr;
+  }, 6);
 }
 
 /* Tabla de actividades: una fila por producto */
 export function renderActividades(datos) {
-  const tbody = $("tablaActividades");
-  tbody.innerHTML = "";
+  const filas = datos.filter(fila => fila.__PRODUCTO);
 
-  const filas = datos.filter(fila => limpiarTexto(valorCampo(fila, CAMPOS.producto)));
-
-  filas.forEach(fila => {
-    const tr = document.createElement("tr");
-    tr.className = "border-b hover:bg-gray-50";
-
+  pintarPorBloques("tablaActividades", filas, fila => {
     const flujo = limpiarTexto(valorCampo(fila, CAMPOS.flujo));
     const actividad = limpiarTexto(valorCampo(fila, CAMPOS.producto));
     const tipo = limpiarTexto(valorCampo(fila, CAMPOS.interface));
@@ -73,6 +102,8 @@ export function renderActividades(datos) {
     const horas = numero(valorCampo(fila, CAMPOS.horas));
     const impacto = limpiarTexto(valorCampo(fila, CAMPOS.impacto));
 
+    const tr = document.createElement("tr");
+    tr.className = "border-b hover:bg-gray-50";
     tr.innerHTML = `
         <td class="p-3 font-semibold">${escapar(fila.__ARCHIVO)}</td>
         <td class="p-3">${celda(flujo)}</td>
@@ -83,20 +114,16 @@ export function renderActividades(datos) {
         <td class="p-3 text-right font-bold text-[#006633]">${formatoNumero(horas, 2)}</td>
         <td class="p-3 text-center">${celda(impacto)}</td>
     `;
-
-    tbody.appendChild(tr);
-  });
+    return tr;
+  }, 8);
 }
 
 /* Tabla de servidores: un instrumento por fila. Al hacer clic se filtra por ese instrumento. */
 export function renderServidores(datos, alSeleccionar) {
-  const tbody = $("tablaServidores");
-  tbody.innerHTML = "";
-
   const instrumentos = obtenerInstrumentos(datos)
     .sort((a, b) => (b.carga || 0) - (a.carga || 0));
 
-  instrumentos.forEach(item => {
+  pintarPorBloques("tablaServidores", instrumentos, item => {
     const tr = document.createElement("tr");
     tr.className = "instrumento-row border-b";
     tr.addEventListener("click", () => alSeleccionar(item.archivo));
@@ -120,7 +147,6 @@ export function renderServidores(datos, alSeleccionar) {
             ${item.carga !== null ? formatoNumero(item.carga, 4) : "—"}
         </td>
     `;
-
-    tbody.appendChild(tr);
-  });
+    return tr;
+  }, 11);
 }

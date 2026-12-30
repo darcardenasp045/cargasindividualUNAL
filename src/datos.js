@@ -1,6 +1,6 @@
 import { URL_DATOS } from "./config.js";
 import { normalizarEncabezado } from "./utilidades.js";
-import { reconstruirDatos } from "./calculos.js";
+import { reconstruirDatos, prepararFilas } from "./calculos.js";
 
 /* Descarga el JSON del Apps Script y lo devuelve como matriz de texto:
    la primera fila son los encabezados y el resto son los valores. */
@@ -34,5 +34,5 @@ export function procesarMatriz(matriz) {
     filas.push(fila);
   }
 
-  return reconstruirDatos(filas);
+  return prepararFilas(reconstruirDatos(filas));
 }

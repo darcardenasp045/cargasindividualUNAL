@@ -5,17 +5,26 @@ import { descargarMatriz, procesarMatriz } from "./datos.js";
 import { calcularOpciones, calcularKPIs, filtrarDatos, obtenerInstrumentos } from "./calculos.js";
 import { actualizarGraficos, redimensionarGraficos } from "./graficas.js";
 import { renderFunciones, renderActividades, renderServidores } from "./tablas.js";
+import { crearCombobox } from "./combobox.js";
 
 let datos = [];
 let datosFiltrados = [];
 
-const SELECTS_FILTRO = ["filtroSede", "filtroDependencia", "filtroNivel", "filtroInstrumento"];
 const CLAVE_FILTRO = {
   filtroSede: "sede",
   filtroDependencia: "dependencia",
   filtroNivel: "nivel",
   filtroInstrumento: "instrumento"
 };
+
+/* Selectores con buscador, uno por filtro */
+const COMBOS = {};
+Object.keys(CLAVE_FILTRO).forEach(id => {
+  COMBOS[id] = crearCombobox($(id), {
+    etiquetaTodas: $(id).dataset.etiqueta,
+    alCambiar: () => aplicarFiltros(id)
+  });
+});
 
 /* ============================================================
    CARGA DE DATOS
@@ -68,10 +77,10 @@ function mostrarDashboard() {
 ============================================================ */
 function filtrosActuales() {
   return {
-    sede: $("filtroSede").value,
-    dependencia: $("filtroDependencia").value,
-    nivel: $("filtroNivel").value,
-    instrumento: $("filtroInstrumento").value
+    sede: COMBOS.filtroSede.valor,
+    dependencia: COMBOS.filtroDependencia.valor,
+    nivel: COMBOS.filtroNivel.valor,
+    instrumento: COMBOS.filtroInstrumento.valor
   };
 }
 
@@ -84,26 +93,9 @@ function actualizarOpcionesFiltros(cambiado) {
   });
 }
 
-/* Repuebla un select y conserva el valor seleccionado si sigue siendo válido */
+/* Repuebla las opciones de un filtro y conserva el valor si sigue siendo válido */
 function llenarSelectPreservando(id, valores, valorSeleccionado) {
-  const select = $(id);
-  const textoInicial = select.options[0] ? select.options[0].textContent : "Todas";
-  select.innerHTML = "";
-
-  const inicial = document.createElement("option");
-  inicial.value = "";
-  inicial.textContent = textoInicial;
-  select.appendChild(inicial);
-
-  valores.forEach(valor => {
-    if (!valor) return;
-    const option = document.createElement("option");
-    option.value = valor;
-    option.textContent = valor;
-    select.appendChild(option);
-  });
-
-  select.value = valores.includes(valorSeleccionado) ? valorSeleccionado : "";
+  COMBOS[id].setOpciones(valores, valorSeleccionado);
 }
 
 function aplicarFiltros(cambiado = null) {
@@ -113,7 +105,7 @@ function aplicarFiltros(cambiado = null) {
 }
 
 function limpiarFiltros() {
-  SELECTS_FILTRO.forEach(id => { $(id).value = ""; });
+  Object.values(COMBOS).forEach(combo => combo.setValor(""));
   actualizarOpcionesFiltros();
   datosFiltrados = [...datos];
   actualizarDashboard();
@@ -128,7 +120,7 @@ function actualizarDashboard() {
   renderFunciones(datosFiltrados);
   renderActividades(datosFiltrados);
   renderServidores(datosFiltrados, archivo => {
-    $("filtroInstrumento").value = archivo;
+    COMBOS.filtroInstrumento.setValor(archivo);
     aplicarFiltros("filtroInstrumento");
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
@@ -186,10 +178,6 @@ document.querySelectorAll('[data-action="limpiar-filtros"]').forEach(btn =>
 
 document.querySelectorAll(".tab-btn[data-tab]").forEach(btn =>
   btn.addEventListener("click", () => mostrarTab(btn.dataset.tab, btn))
-);
-
-SELECTS_FILTRO.forEach(id =>
-  $(id).addEventListener("change", e => aplicarFiltros(e.target.id))
 );
 
 cargar();

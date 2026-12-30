@@ -6,7 +6,6 @@ import {
   normalizarEncabezado,
   clasificarFuncion,
   valorRealiza,
-  filasConFuncion,
   valoresUnicos
 } from "./utilidades.js";
 
@@ -81,19 +80,38 @@ export function reconstruirDatos(filas) {
   return resultado;
 }
 
+/* Calcula una vez los valores que usan los filtros, los KPIs y las tablas.
+   Así no se vuelven a limpiar los textos en cada cambio de filtro. */
+export function prepararFilas(filas) {
+  for (const fila of filas) {
+    fila.__SEDE = limpiarTexto(valorCampo(fila, CAMPOS.sede));
+    fila.__DEP = limpiarTexto(valorCampo(fila, CAMPOS.dependencia));
+    fila.__NIVEL = limpiarTexto(valorCampo(fila, CAMPOS.nivel));
+    fila.__TIENE_FUNCION = limpiarTexto(valorCampo(fila, CAMPOS.funcion)) !== "";
+    fila.__TIPO = clasificarFuncion(fila);
+    fila.__REALIZA = valorRealiza(fila);
+    fila.__PRODUCTO = limpiarTexto(valorCampo(fila, CAMPOS.producto)) !== "";
+    fila.__HORAS = numero(valorCampo(fila, CAMPOS.horas));
+    fila.__CARGA = numero(valorCampo(fila, CAMPOS.carga));
+  }
+  return filas;
+}
+
 /* Agrupa las filas por instrumento (archivo) y calcula sus totales */
 export function obtenerInstrumentos(lista) {
   const grupos = new Map();
 
-  lista.forEach(fila => {
-    const archivo = limpiarTexto(fila.__ARCHIVO);
-    if (!archivo) return;
+  for (const fila of lista) {
+    const archivo = fila.__ARCHIVO;
+    if (!archivo) continue;
 
-    if (!grupos.has(archivo)) {
-      grupos.set(archivo, []);
+    let grupo = grupos.get(archivo);
+    if (!grupo) {
+      grupo = [];
+      grupos.set(archivo, grupo);
     }
-    grupos.get(archivo).push(fila);
-  });
+    grupo.push(fila);
+  }
 
   const instrumentos = [];
 
@@ -106,31 +124,24 @@ export function obtenerInstrumentos(lista) {
     let esencialesTotal = 0;
     let esencialesRealizadas = 0;
 
-    filasInstrumento.forEach(fila => {
-      const funcion = limpiarTexto(fila.__FUNCION || valorCampo(fila, CAMPOS.funcion));
-      if (funcion) funciones.add(funcion);
+    for (const fila of filasInstrumento) {
+      if (fila.__FUNCION) funciones.add(fila.__FUNCION);
 
-      if (limpiarTexto(valorCampo(fila, CAMPOS.funcion))) {
-        if (clasificarFuncion(fila) === "Esencial") {
-          esencialesTotal++;
-          if (valorRealiza(fila) === "si") esencialesRealizadas++;
-        }
+      if (fila.__TIENE_FUNCION && fila.__TIPO === "Esencial") {
+        esencialesTotal++;
+        if (fila.__REALIZA === "si") esencialesRealizadas++;
       }
 
-      const cargaFila = numero(valorCampo(fila, CAMPOS.carga));
-      if (cargaFila !== 0) carga = cargaFila;
-
-      horas += numero(valorCampo(fila, CAMPOS.horas));
-
-      const producto = limpiarTexto(valorCampo(fila, CAMPOS.producto));
-      if (producto) actividades++;
-    });
+      if (fila.__CARGA !== 0) carga = fila.__CARGA;
+      horas += fila.__HORAS;
+      if (fila.__PRODUCTO) actividades++;
+    }
 
     instrumentos.push({
       archivo,
-      sede: limpiarTexto(valorCampo(primeraFila, CAMPOS.sede)),
-      dependencia: limpiarTexto(valorCampo(primeraFila, CAMPOS.dependencia)),
-      nivel: limpiarTexto(valorCampo(primeraFila, CAMPOS.nivel)),
+      sede: primeraFila.__SEDE,
+      dependencia: primeraFila.__DEP,
+      nivel: primeraFila.__NIVEL,
       denominacion: limpiarTexto(valorCampo(primeraFila, CAMPOS.denominacion)),
       codigo: limpiarTexto(valorCampo(primeraFila, CAMPOS.codigo)),
       grado: limpiarTexto(valorCampo(primeraFila, CAMPOS.grado)),
@@ -148,42 +159,43 @@ export function obtenerInstrumentos(lista) {
 
 /* Aplica los cuatro filtros a las filas */
 export function filtrarDatos(datos, { sede, dependencia, nivel, instrumento }) {
-  return datos.filter(fila => {
-    const cumpleSede = !sede || limpiarTexto(valorCampo(fila, CAMPOS.sede)) === sede;
-    const cumpleDependencia = !dependencia || limpiarTexto(valorCampo(fila, CAMPOS.dependencia)) === dependencia;
-    const cumpleNivel = !nivel || limpiarTexto(valorCampo(fila, CAMPOS.nivel)) === nivel;
-    const cumpleInstrumento = !instrumento || fila.__ARCHIVO === instrumento;
-
-    return cumpleSede && cumpleDependencia && cumpleNivel && cumpleInstrumento;
-  });
+  return datos.filter(fila =>
+    (!sede || fila.__SEDE === sede) &&
+    (!dependencia || fila.__DEP === dependencia) &&
+    (!nivel || fila.__NIVEL === nivel) &&
+    (!instrumento || fila.__ARCHIVO === instrumento)
+  );
 }
 
 /* Opciones válidas para cada filtro, ignorando el filtro que el usuario acaba de cambiar.
    Devuelve { idDelSelect: [valores] } solo para los selects que deben repoblarse. */
 export function calcularOpciones(datos, filtros, cambiado) {
   function subconjunto(ignorar) {
-    return datos.filter(fila => {
-      const okSede = ignorar === "sede" || !filtros.sede || limpiarTexto(valorCampo(fila, CAMPOS.sede)) === filtros.sede;
-      const okDep = ignorar === "dependencia" || !filtros.dependencia || limpiarTexto(valorCampo(fila, CAMPOS.dependencia)) === filtros.dependencia;
-      const okNivel = ignorar === "nivel" || !filtros.nivel || limpiarTexto(valorCampo(fila, CAMPOS.nivel)) === filtros.nivel;
-      const okInst = ignorar === "instrumento" || !filtros.instrumento || fila.__ARCHIVO === filtros.instrumento;
-      return okSede && okDep && okNivel && okInst;
-    });
+    return datos.filter(fila =>
+      (ignorar === "sede" || !filtros.sede || fila.__SEDE === filtros.sede) &&
+      (ignorar === "dependencia" || !filtros.dependencia || fila.__DEP === filtros.dependencia) &&
+      (ignorar === "nivel" || !filtros.nivel || fila.__NIVEL === filtros.nivel) &&
+      (ignorar === "instrumento" || !filtros.instrumento || fila.__ARCHIVO === filtros.instrumento)
+    );
   }
 
   const opciones = {};
 
   if (cambiado !== "filtroSede") {
-    opciones.filtroSede = valoresUnicos(subconjunto("sede").map(x => limpiarTexto(valorCampo(x, CAMPOS.sede))));
+    opciones.filtroSede = valoresUnicos(subconjunto("sede").map(f => f.__SEDE));
   }
   if (cambiado !== "filtroDependencia") {
-    opciones.filtroDependencia = valoresUnicos(subconjunto("dependencia").map(x => limpiarTexto(valorCampo(x, CAMPOS.dependencia))));
+    opciones.filtroDependencia = valoresUnicos(subconjunto("dependencia").map(f => f.__DEP));
   }
   if (cambiado !== "filtroNivel") {
-    opciones.filtroNivel = valoresUnicos(subconjunto("nivel").map(x => limpiarTexto(valorCampo(x, CAMPOS.nivel))));
+    opciones.filtroNivel = valoresUnicos(subconjunto("nivel").map(f => f.__NIVEL));
   }
   if (cambiado !== "filtroInstrumento") {
-    opciones.filtroInstrumento = obtenerInstrumentos(subconjunto("instrumento")).map(x => x.archivo);
+    const archivos = new Set();
+    for (const fila of subconjunto("instrumento")) {
+      if (fila.__ARCHIVO) archivos.add(fila.__ARCHIVO);
+    }
+    opciones.filtroInstrumento = [...archivos];
   }
 
   return opciones;
@@ -198,26 +210,31 @@ export function calcularKPIs(datosFiltrados) {
 
   const funciones = instrumentos.reduce((total, x) => total + x.funciones.size, 0);
 
-  const conFuncion = filasConFuncion(datosFiltrados);
-  const esenciales = conFuncion.filter(fila => clasificarFuncion(fila) === "Esencial");
-  const esencialesRealizadas = esenciales.filter(fila => valorRealiza(fila) === "si").length;
-  const adicionalesRealizadas = conFuncion.filter(fila =>
-    clasificarFuncion(fila) === "Adicional" && valorRealiza(fila) === "si"
-  ).length;
+  let totalEsenciales = 0;
+  let esencialesRealizadas = 0;
+  let adicionalesRealizadas = 0;
+  let actividades = 0;
+  let horas = 0;
 
-  const actividades = datosFiltrados.filter(fila => limpiarTexto(valorCampo(fila, CAMPOS.producto))).length;
-
-  const horas = datosFiltrados.reduce((total, fila) => {
-    const valorHoras = numero(valorCampo(fila, CAMPOS.horas));
-    return total + (valorHoras > 0 ? valorHoras : 0);
-  }, 0);
+  for (const fila of datosFiltrados) {
+    if (fila.__TIENE_FUNCION) {
+      if (fila.__TIPO === "Esencial") {
+        totalEsenciales++;
+        if (fila.__REALIZA === "si") esencialesRealizadas++;
+      } else if (fila.__TIPO === "Adicional" && fila.__REALIZA === "si") {
+        adicionalesRealizadas++;
+      }
+    }
+    if (fila.__PRODUCTO) actividades++;
+    if (fila.__HORAS > 0) horas += fila.__HORAS;
+  }
 
   return {
     instrumentos: instrumentos.length,
     promedioCarga,
     funciones,
     esenciales: {
-      total: esenciales.length,
+      total: totalEsenciales,
       realizadas: esencialesRealizadas,
       adicionalesRealizadas
     },
