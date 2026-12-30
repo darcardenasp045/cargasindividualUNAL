@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand: #006633;
+  --brand-700: #00522a;
+  --ink: #111827;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --surface: #ffffff;
+  --bg: #f4f5f7;
+  --ok: #15803d;
+  --bad: #b91c1c;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, Arial, sans-serif;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .05);
+}
+
+.chart-container { position: relative; height: 350px; }
+.chart-tall { position: relative; }
+.scroll-chart { max-height: 560px; overflow-y: auto; }
+
+.tab-btn {
+  background: #fff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+}
+.tab-btn:hover:not(.active) { background: #f3f4f6; }
+.tab-btn.active {
+  background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+}
+
+.instrumento-row:hover { background: #f0fdf4; cursor: pointer; }
+
+th {
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.spinner {
+  border: 4px solid rgba(0, 102, 51, 0.1);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border-left-color: var(--brand);
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@media print {
+  @page { size: landscape; margin: 10mm; }
+  body { background: white; font-size: 10px; }
+  header { box-shadow: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .card { box-shadow: none !important; border: 1px solid #ddd; break-inside: avoid; }
+  .no-print, button { display: none !important; }
+  .chart-container { break-inside: avoid; height: 300px !important; }
+  .scroll-chart { max-height: none !important; overflow: visible !important; }
+  .chart-tall { break-inside: auto; }
+  main { max-width: 100%; padding: 8px; }
+  canvas { max-width: 100% !important; }
+}
