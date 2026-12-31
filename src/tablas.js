@@ -128,6 +128,11 @@ export function renderServidores(datos, alSeleccionar) {
     tr.className = "instrumento-row border-b";
     tr.addEventListener("click", () => alSeleccionar(item.archivo));
 
+    const carpetaValida = /^https:\/\//.test(item.carpeta);
+    const celdaCarpeta = carpetaValida
+      ? `<a href="${escapar(item.carpeta)}" target="_blank" rel="noopener noreferrer" class="inline-block bg-[#006633] text-white text-xs font-semibold px-3 py-1.5 rounded-md hover:bg-[#004d26]">Abrir carpeta</a>`
+      : `<span class="text-gray-400 text-xs">No disponible</span>`;
+
     const esencialesTexto = item.esencialesTotal
       ? `${item.esencialesRealizadas} de ${item.esencialesTotal}`
       : "—";
@@ -146,7 +151,9 @@ export function renderServidores(datos, alSeleccionar) {
         <td class="p-3 text-right text-lg font-bold">
             ${item.carga !== null ? formatoNumero(item.carga, 4) : "—"}
         </td>
+        <td class="p-3 text-center">${celdaCarpeta}</td>
     `;
+    tr.querySelector("a")?.addEventListener("click", e => e.stopPropagation());
     return tr;
-  }, 11);
+  }, 12);
 }

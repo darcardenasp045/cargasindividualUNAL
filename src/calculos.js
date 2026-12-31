@@ -96,6 +96,7 @@ export function prepararFilas(filas) {
     fila.__PRODUCTO = limpiarTexto(valorCampo(fila, CAMPOS.producto)) !== "";
     fila.__HORAS = numero(valorCampo(fila, CAMPOS.horas));
     fila.__CARGA = numero(valorCampo(fila, CAMPOS.carga));
+    fila.__CARPETA = limpiarTexto(valorCampo(fila, CAMPOS.carpeta));
   }
   return filas;
 }
@@ -126,8 +127,10 @@ export function obtenerInstrumentos(lista) {
     let actividades = 0;
     let esencialesTotal = 0;
     let esencialesRealizadas = 0;
+    let carpeta = "";
 
     for (const fila of filasInstrumento) {
+      if (!carpeta && fila.__CARPETA) carpeta = fila.__CARPETA;
       if (fila.__FUNCION) funciones.add(fila.__FUNCION);
 
       if (fila.__TIENE_FUNCION && fila.__TIPO === "Esencial") {
@@ -153,7 +156,8 @@ export function obtenerInstrumentos(lista) {
       funciones,
       actividades,
       esencialesTotal,
-      esencialesRealizadas
+      esencialesRealizadas,
+      carpeta
     });
   });
 

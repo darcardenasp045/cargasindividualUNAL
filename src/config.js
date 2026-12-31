@@ -45,5 +45,6 @@ export const CAMPOS = {
   interface: "INTERFACE",
   producto: "PRODUCTO",
   horas: "TOTAL PROMEDIO MES - HORAS HOMBRE POR ACTIVIDAD",
-  carga: "TOTAL CARGA"
+  carga: "TOTAL CARGA",
+  carpeta: "ENLACE_CARPETA"
 };
