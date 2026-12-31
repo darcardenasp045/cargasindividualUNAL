@@ -41,8 +41,8 @@ async function cargar() {
   try {
     const { matriz, actualizado } = await descargarDatos();
     $("ultimaActualizacion").textContent = actualizado
-      ? `Última actualización de la hoja: ${actualizado}`
-      : "Última actualización de la hoja: no disponible";
+      ? `Última actualización de la información: ${actualizado}`
+      : "Última actualización de la información: no disponible";
 
     if (matriz.length < 2) {
       mensaje.textContent = "La hoja de cálculo no contiene suficientes datos.";
