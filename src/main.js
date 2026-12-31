@@ -1,7 +1,7 @@
 import "./estilo.css";
 import { CAMPOS } from "./config.js";
 import { $, formatoNumero, columnaDisponible } from "./utilidades.js";
-import { descargarMatriz, procesarMatriz } from "./datos.js";
+import { descargarDatos, procesarMatriz } from "./datos.js";
 import { calcularOpciones, calcularKPIs, filtrarDatos, obtenerInstrumentos } from "./calculos.js";
 import { actualizarGraficos, redimensionarGraficos } from "./graficas.js";
 import { renderFunciones, renderActividades, renderServidores } from "./tablas.js";
@@ -39,7 +39,10 @@ async function cargar() {
   btnSinc.disabled = true;
 
   try {
-    const matriz = await descargarMatriz();
+    const { matriz, actualizado } = await descargarDatos();
+    $("ultimaActualizacion").textContent = actualizado
+      ? `Última actualización de la hoja: ${actualizado}`
+      : "Última actualización de la hoja: no disponible";
 
     if (matriz.length < 2) {
       mensaje.textContent = "La hoja de cálculo no contiene suficientes datos.";

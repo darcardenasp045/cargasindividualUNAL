@@ -2,9 +2,9 @@ import { URL_DATOS } from "./config.js";
 import { normalizarEncabezado } from "./utilidades.js";
 import { reconstruirDatos, prepararFilas } from "./calculos.js";
 
-/* Descarga el JSON del Apps Script y lo devuelve como matriz de texto:
-   la primera fila son los encabezados y el resto son los valores. */
-export async function descargarMatriz() {
+/* Descarga el JSON del Apps Script. Devuelve la matriz (encabezados + filas) y la fecha
+   de la última actualización de la hoja, si el Apps Script la envía. */
+export async function descargarDatos() {
   const respuesta = await fetch(URL_DATOS);
   if (!respuesta.ok) throw new Error("HTTP " + respuesta.status);
 
@@ -13,7 +13,10 @@ export async function descargarMatriz() {
     throw new Error(json.error || "Respuesta sin datos");
   }
 
-  return [json.columnas, ...json.filas];
+  return {
+    matriz: [json.columnas, ...json.filas],
+    actualizado: typeof json.actualizado === "string" ? json.actualizado : ""
+  };
 }
 
 /* Convierte la matriz en objetos por fila, con los encabezados normalizados */
