@@ -6,7 +6,8 @@ import {
   normalizarEncabezado,
   clasificarFuncion,
   valorRealiza,
-  valoresUnicos
+  valoresUnicos,
+  normalizarNivel
 } from "./utilidades.js";
 
 /* Hereda los campos de instrumento a las filas siguientes y marca la función vigente */
@@ -86,7 +87,7 @@ export function prepararFilas(filas) {
   for (const fila of filas) {
     fila.__SEDE = limpiarTexto(valorCampo(fila, CAMPOS.sede));
     fila.__DEP = limpiarTexto(valorCampo(fila, CAMPOS.dependencia));
-    fila.__NIVEL = limpiarTexto(valorCampo(fila, CAMPOS.nivel));
+    fila.__NIVEL = normalizarNivel(valorCampo(fila, CAMPOS.nivel));
     fila.__TIENE_FUNCION = limpiarTexto(valorCampo(fila, CAMPOS.funcion)) !== "";
     fila.__TIPO = clasificarFuncion(fila);
     fila.__REALIZA = valorRealiza(fila);

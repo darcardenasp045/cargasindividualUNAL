@@ -24,6 +24,23 @@ export function normalizarEncabezadoSinCache(texto) {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
+/* Formas en plural que se unifican con su singular en el nivel jerárquico */
+const NIVEL_PLURAL = {
+  "ASESORES": "ASESOR",
+  "ASISTENCIALES": "ASISTENCIAL",
+  "DIRECTIVOS": "DIRECTIVO",
+  "EJECUTIVOS": "EJECUTIVO",
+  "PROFESIONALES": "PROFESIONAL",
+  "TECNICOS": "TECNICO"
+};
+
+/* Unifica el nivel jerárquico: sin tildes, en mayúsculas y con el singular.
+   "Técnico", "TÉCNICO" y "TECNICOS" quedan como "TECNICO". */
+export function normalizarNivel(valor) {
+  const texto = normalizarEncabezadoSinCache(limpiarTexto(valor));
+  return NIVEL_PLURAL[texto] || texto;
+}
+
 export function limpiarTexto(valor) {
   if (valor === null || valor === undefined) return "";
   return String(valor).replace(/\s+/g, " ").trim();

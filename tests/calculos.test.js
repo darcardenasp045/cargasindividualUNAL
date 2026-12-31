@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { procesarMatriz } from "../src/datos.js";
 import { calcularKPIs, calcularOpciones, filtrarDatos, obtenerInstrumentos } from "../src/calculos.js";
-import { clasificarFuncion, valorRealiza, numero, normalizarEncabezado } from "../src/utilidades.js";
+import { clasificarFuncion, valorRealiza, numero, normalizarEncabezado, normalizarNivel } from "../src/utilidades.js";
 import { NO_DISPONIBLE } from "../src/config.js";
 
 const columnas = [
@@ -97,5 +97,28 @@ describe("filtros", () => {
     const opciones = calcularOpciones(datos, { sede: "BOGOTA", dependencia: "", nivel: "", instrumento: "" }, "filtroSede");
     expect(opciones.filtroSede).toBeUndefined();
     expect(opciones.filtroDependencia).toEqual(["SALUD"]);
+  });
+});
+
+describe("nivel jerárquico", () => {
+  it("unifica mayúsculas, tildes y plurales", () => {
+    expect(normalizarNivel("Técnico")).toBe("TECNICO");
+    expect(normalizarNivel("TÉCNICOS")).toBe("TECNICO");
+    expect(normalizarNivel("tecnico")).toBe("TECNICO");
+    expect(normalizarNivel("ASESORES")).toBe("ASESOR");
+    expect(normalizarNivel("Asistencial")).toBe("ASISTENCIAL");
+    expect(normalizarNivel("ASISTENCIALES")).toBe("ASISTENCIAL");
+  });
+
+  it("mantiene separadas las categorías distintas", () => {
+    expect(normalizarNivel("ASESORES Y PROFESIONALES")).toBe("ASESORES Y PROFESIONALES");
+    expect(normalizarNivel("OPERATIVO")).toBe("OPERATIVO");
+    expect(normalizarNivel("OPERARIO")).toBe("OPERARIO");
+    expect(normalizarNivel("TRABAJADOR OFICIAL")).toBe("TRABAJADOR OFICIAL");
+  });
+
+  it("vacío sigue vacío", () => {
+    expect(normalizarNivel("")).toBe("");
+    expect(normalizarNivel(null)).toBe("");
   });
 });
