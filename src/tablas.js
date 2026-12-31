@@ -130,7 +130,7 @@ export function renderServidores(datos, alSeleccionar) {
 
     const carpetaValida = /^https:\/\//.test(item.carpeta);
     const celdaCarpeta = carpetaValida
-      ? `<a href="${escapar(item.carpeta)}" target="_blank" rel="noopener noreferrer" class="inline-block bg-[#006633] text-white text-xs font-semibold px-3 py-1.5 rounded-md hover:bg-[#004d26]">Abrir carpeta</a>`
+      ? `<a href="${escapar(item.carpeta)}" target="_blank" rel="noopener noreferrer" class="inline-block bg-[#006633] text-white text-xs font-semibold px-2.5 py-1 rounded-md hover:bg-[#004d26]">Abrir carpeta</a>`
       : `<span class="text-gray-400 text-xs">No disponible</span>`;
 
     const esencialesTexto = item.esencialesTotal
@@ -138,20 +138,20 @@ export function renderServidores(datos, alSeleccionar) {
       : "—";
 
     tr.innerHTML = `
-        <td class="p-3 font-bold text-[#006633]">${escapar(item.archivo)}</td>
-        <td class="p-3">${escapar(item.sede || "—")}</td>
-        <td class="p-3 min-w-[280px]">${escapar(item.dependencia || "—")}</td>
-        <td class="p-3">${escapar(item.denominacion || "—")}</td>
-        <td class="p-3 text-center">${escapar(item.codigo || "—")}</td>
-        <td class="p-3 text-center">${escapar(item.grado || "—")}</td>
-        <td class="p-3 text-center">${item.funciones.size}</td>
-        <td class="p-3 text-center whitespace-nowrap">${esencialesTexto}</td>
-        <td class="p-3 text-center">${item.actividades}</td>
-        <td class="p-3 text-right">${formatoNumero(item.horas, 2)}</td>
-        <td class="p-3 text-right text-lg font-bold">
+        <td class="px-2 py-2 font-bold text-[#006633]">${escapar(item.archivo)}</td>
+        <td class="px-2 py-2 max-w-[120px] whitespace-normal">${escapar(item.sede || "—")}</td>
+        <td class="px-2 py-2 max-w-[200px] whitespace-normal">${escapar(item.dependencia || "—")}</td>
+        <td class="px-2 py-2 max-w-[170px] whitespace-normal">${escapar(item.denominacion || "—")}</td>
+        <td class="px-2 py-2 text-center">${escapar(item.codigo || "—")}</td>
+        <td class="px-2 py-2 text-center">${escapar(item.grado || "—")}</td>
+        <td class="px-2 py-2 text-center">${item.funciones.size}</td>
+        <td class="px-2 py-2 text-center whitespace-nowrap">${esencialesTexto}</td>
+        <td class="px-2 py-2 text-center">${item.actividades}</td>
+        <td class="px-2 py-2 text-right">${formatoNumero(item.horas, 2)}</td>
+        <td class="px-2 py-2 text-right text-lg font-bold">
             ${item.carga !== null ? formatoNumero(item.carga, 4) : "—"}
         </td>
-        <td class="p-3 text-center">${celdaCarpeta}</td>
+        <td class="px-2 py-2 text-center">${celdaCarpeta}</td>
     `;
     tr.querySelector("a")?.addEventListener("click", e => e.stopPropagation());
     return tr;
