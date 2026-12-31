@@ -41,6 +41,13 @@ export function normalizarNivel(valor) {
   return NIVEL_PLURAL[texto] || texto;
 }
 
+/* Niveles que cuenta una fila. "ASESORES Y PROFESIONALES" cuenta como ASESOR y como PROFESIONAL. */
+export function nivelesDeValor(valor) {
+  const texto = normalizarNivel(valor);
+  if (!texto) return [];
+  return texto.split(" Y ").map(parte => NIVEL_PLURAL[parte] || parte);
+}
+
 export function limpiarTexto(valor) {
   if (valor === null || valor === undefined) return "";
   return String(valor).replace(/\s+/g, " ").trim();

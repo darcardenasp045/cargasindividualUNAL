@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { procesarMatriz } from "../src/datos.js";
 import { calcularKPIs, calcularOpciones, filtrarDatos, obtenerInstrumentos } from "../src/calculos.js";
-import { clasificarFuncion, valorRealiza, numero, normalizarEncabezado, normalizarNivel } from "../src/utilidades.js";
+import { clasificarFuncion, valorRealiza, numero, normalizarEncabezado, normalizarNivel, nivelesDeValor } from "../src/utilidades.js";
 import { NO_DISPONIBLE } from "../src/config.js";
 
 const columnas = [
@@ -115,6 +115,12 @@ describe("nivel jerárquico", () => {
     expect(normalizarNivel("OPERATIVO")).toBe("OPERATIVO");
     expect(normalizarNivel("OPERARIO")).toBe("OPERARIO");
     expect(normalizarNivel("TRABAJADOR OFICIAL")).toBe("TRABAJADOR OFICIAL");
+  });
+
+  it("ASESORES Y PROFESIONALES cuenta como ASESOR y PROFESIONAL", () => {
+    expect(nivelesDeValor("ASESORES Y PROFESIONALES")).toEqual(["ASESOR", "PROFESIONAL"]);
+    expect(nivelesDeValor("Técnico")).toEqual(["TECNICO"]);
+    expect(nivelesDeValor("")).toEqual([]);
   });
 
   it("vacío sigue vacío", () => {

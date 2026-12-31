@@ -7,7 +7,8 @@ import {
   clasificarFuncion,
   valorRealiza,
   valoresUnicos,
-  normalizarNivel
+  normalizarNivel,
+  nivelesDeValor
 } from "./utilidades.js";
 
 /* Hereda los campos de instrumento a las filas siguientes y marca la función vigente */
@@ -88,6 +89,7 @@ export function prepararFilas(filas) {
     fila.__SEDE = limpiarTexto(valorCampo(fila, CAMPOS.sede));
     fila.__DEP = limpiarTexto(valorCampo(fila, CAMPOS.dependencia));
     fila.__NIVEL = normalizarNivel(valorCampo(fila, CAMPOS.nivel));
+    fila.__NIVELES = nivelesDeValor(valorCampo(fila, CAMPOS.nivel));
     fila.__TIENE_FUNCION = limpiarTexto(valorCampo(fila, CAMPOS.funcion)) !== "";
     fila.__TIPO = clasificarFuncion(fila);
     fila.__REALIZA = valorRealiza(fila);
@@ -163,7 +165,7 @@ export function filtrarDatos(datos, { sede, dependencia, nivel, instrumento }) {
   return datos.filter(fila =>
     (!sede || fila.__SEDE === sede) &&
     (!dependencia || fila.__DEP === dependencia) &&
-    (!nivel || fila.__NIVEL === nivel) &&
+    (!nivel || fila.__NIVELES.includes(nivel)) &&
     (!instrumento || fila.__ARCHIVO === instrumento)
   );
 }
@@ -175,7 +177,7 @@ export function calcularOpciones(datos, filtros, cambiado) {
     return datos.filter(fila =>
       (ignorar === "sede" || !filtros.sede || fila.__SEDE === filtros.sede) &&
       (ignorar === "dependencia" || !filtros.dependencia || fila.__DEP === filtros.dependencia) &&
-      (ignorar === "nivel" || !filtros.nivel || fila.__NIVEL === filtros.nivel) &&
+      (ignorar === "nivel" || !filtros.nivel || fila.__NIVELES.includes(filtros.nivel)) &&
       (ignorar === "instrumento" || !filtros.instrumento || fila.__ARCHIVO === filtros.instrumento)
     );
   }
@@ -189,7 +191,7 @@ export function calcularOpciones(datos, filtros, cambiado) {
     opciones.filtroDependencia = valoresUnicos(subconjunto("dependencia").map(f => f.__DEP));
   }
   if (cambiado !== "filtroNivel") {
-    opciones.filtroNivel = valoresUnicos(subconjunto("nivel").map(f => f.__NIVEL));
+    opciones.filtroNivel = valoresUnicos(subconjunto("nivel").flatMap(f => f.__NIVELES));
   }
   if (cambiado !== "filtroInstrumento") {
     const archivos = new Set();
