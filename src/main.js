@@ -107,6 +107,19 @@ function aplicarFiltros(cambiado = null) {
   actualizarDashboard();
 }
 
+/* Aviso sobre los KPIs cuando hay un instrumento seleccionado */
+function actualizarBannerInstrumento() {
+  const instrumento = filtrosActuales().instrumento;
+  $("bannerInstrumento").classList.toggle("hidden", !instrumento);
+  $("bannerInstrumentoTexto").textContent = instrumento;
+}
+
+/* Quita solo el filtro de instrumento y deja los demás */
+function quitarInstrumento() {
+  COMBOS.filtroInstrumento.setValor("");
+  aplicarFiltros();
+}
+
 function limpiarFiltros() {
   Object.values(COMBOS).forEach(combo => combo.setValor(""));
   actualizarOpcionesFiltros();
@@ -119,7 +132,11 @@ function limpiarFiltros() {
 ============================================================ */
 function actualizarDashboard() {
   pintarKPIs(datosFiltrados);
-  actualizarGraficos(datosFiltrados);
+  actualizarBannerInstrumento();
+  actualizarGraficos(datosFiltrados, archivo => {
+    COMBOS.filtroInstrumento.setValor(archivo);
+    aplicarFiltros("filtroInstrumento");
+  });
   renderFunciones(datosFiltrados);
   renderActividades(datosFiltrados);
   renderServidores(datosFiltrados, archivo => {
@@ -174,6 +191,8 @@ document.querySelectorAll('[data-action="sincronizar"]').forEach(btn =>
 document.querySelectorAll('[data-action="imprimir"]').forEach(btn =>
   btn.addEventListener("click", () => window.print())
 );
+
+$("btnVolverTotal").addEventListener("click", quitarInstrumento);
 
 document.querySelectorAll('[data-action="limpiar-filtros"]').forEach(btn =>
   btn.addEventListener("click", limpiarFiltros)

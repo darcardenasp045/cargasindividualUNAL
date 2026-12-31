@@ -103,6 +103,12 @@
       </div>
     </div>
 
+    <!-- Aviso de instrumento seleccionado -->
+    <div id="bannerInstrumento" class="hidden flex items-center justify-between gap-3 bg-green-50 border border-green-200 rounded-lg px-4 py-2.5 mb-4 no-print">
+      <p class="text-sm text-gray-700">Viendo solo el instrumento <strong id="bannerInstrumentoTexto" class="text-[#006633]"></strong></p>
+      <button id="btnVolverTotal" class="text-sm text-[#006633] font-semibold hover:underline shrink-0">Volver al total</button>
+    </div>
+
     <!-- KPIs -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
       <div class="card p-5 border-t-4 border-[#006633]">
@@ -157,7 +163,7 @@
         <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3 mb-4">
           <div>
             <h3 class="font-bold text-lg">Índice de carga por instrumento</h3>
-            <p id="subCarga" class="text-xs text-gray-500 mt-1">Valor registrado en TOTAL CARGA. Pase el cursor sobre una barra para ver la denominación.</p>
+            <p id="subCarga" class="text-xs text-gray-500 mt-1">Valor registrado en TOTAL CARGA. Pase el cursor para ver la denominación; haga clic para ver solo ese instrumento.</p>
           </div>
           <label class="no-print text-xs font-bold text-gray-500 uppercase flex items-center gap-2 shrink-0">
             Mostrar

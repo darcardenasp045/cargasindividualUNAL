@@ -72,8 +72,12 @@ export function redimensionarGraficos() {
   Object.values(graficos).forEach(grafico => grafico.resize());
 }
 
-export function actualizarGraficos(datos) {
+/* Se llama con el archivo del instrumento cuando el usuario hace clic en una barra */
+let alClicBarra = null;
+
+export function actualizarGraficos(datos, alSeleccionarInstrumento = null) {
   ultimosDatos = datos;
+  if (alSeleccionarInstrumento) alClicBarra = alSeleccionarInstrumento;
   graficoCarga(datos);
   graficoFunciones(datos);
   graficoFuncionesTipo(datos);
@@ -96,8 +100,8 @@ function graficoCarga(datos) {
   const instrumentos = topN ? todos.slice(0, topN) : todos;
 
   $("subCarga").textContent = topN && todos.length > topN
-    ? `Mostrando los ${topN} de ${todos.length} instrumentos con mayor carga. Pase el cursor sobre una barra para ver la denominación.`
-    : `Mostrando ${instrumentos.length} instrumentos. Pase el cursor sobre una barra para ver la denominación.`;
+    ? `Mostrando los ${topN} de ${todos.length} instrumentos con mayor carga. Pase el cursor para ver la denominación; haga clic para ver solo ese instrumento.`
+    : `Mostrando ${instrumentos.length} instrumentos. Pase el cursor para ver la denominación; haga clic para ver solo ese instrumento.`;
 
   ajustarAltura("wrapCarga", instrumentos.length, 28, 300);
 
@@ -119,6 +123,15 @@ function graficoCarga(datos) {
       responsive: true,
       maintainAspectRatio: false,
       indexAxis: "y",
+      onHover(evento, elementos) {
+        if (evento.native?.target) evento.native.target.style.cursor = elementos.length ? "pointer" : "default";
+      },
+      onClick(evento, elementos) {
+        if (!elementos.length || !alClicBarra) return;
+        // Se aplaza para no destruir el gráfico mientras Chart.js aún procesa el clic
+        const archivo = instrumentos[elementos[0].index].archivo;
+        setTimeout(() => alClicBarra(archivo), 0);
+      },
       layout: { padding: { right: 60 } },
       plugins: {
         legend: { display: false },
